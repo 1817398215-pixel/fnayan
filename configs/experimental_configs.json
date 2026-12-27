@@ -1,0 +1,91 @@
+{
+  "model": "DCAS-Net",
+  "dataset_protocol": {
+    "spectral_bands_per_source": 204,
+    "wavelength_range_nm": [400, 1000],
+    "target_scale": "10xSPAD",
+    "preprocessing": {
+      "split_before_preprocessing": true,
+      "savitzky_golay": {"window_length": 11, "polyorder": 2},
+      "spectral_normalization": "sample_wise_zscore_SNV",
+      "target_normalization": "train_only_zscore_StandardScaler",
+      "train_gaussian_noise_std": 0.005
+    },
+    "main_plant_split": {"unit": "Plant_ID", "ratio": [0.64, 0.16, 0.20], "seed": 42},
+    "loso_validation": {"folds": ["V6", "VT", "R3", "R6"], "seeds": [42, 2024, 2025], "inner_val_ratio": 0.20},
+    "cross_plot_validation": {"n_plots": 10, "n_folds": 5, "plots_per_fold": 2, "seed": 42}
+  },
+  "final_architecture_and_training": {
+    "patch_size": 4,
+    "num_patches": 51,
+    "d_model": 256,
+    "depth": 6,
+    "heads": 4,
+    "mlp_dim": 512,
+    "dropout": 0.35,
+    "mode": "CAF",
+    "gate_leaf_prior": 0.80,
+    "gate_leaf_target": 0.82,
+    "gate_leaf_loss_weight": 0.005,
+    "loss": "SmoothL1Loss",
+    "huber_beta": 0.5,
+    "optimizer": "AdamW",
+    "lr": 0.0003,
+    "weight_decay": 0.001,
+    "batch_size": 32,
+    "epochs": 200,
+    "grad_clip": 1.0,
+    "lr_scheduler": {"type": "ReduceLROnPlateau", "factor": 0.7, "patience": 20, "min_lr": 1e-6}
+  },
+  "table3_table4_hyperparameter_search": {
+    "lr": [5e-5, 1e-4, 3e-4],
+    "batch_size": [32, 64, 128],
+    "d_model": [64, 128, 256],
+    "depth": [3, 4, 6],
+    "heads": [4, 8],
+    "dropout": [0.25, 0.35, 0.45],
+    "epochs": 200
+  },
+  "table7_ablations_and_controls": [
+    "Full DCAS-Net",
+    "SG Filter removed",
+    "CAF removed",
+    "Gated Fusion removed",
+    "Post-Fusion MLP removed",
+    "Gate-Weight Feature removed",
+    "Leaf Only",
+    "Leaf + Leaf",
+    "Leaf + Shuffled Soil",
+    "Soil Only"
+  ],
+  "table8_skip_layer_strategies": [
+    "Traditional Residual (ViT)",
+    "Skip-Add (x + x_{l-2})",
+    "Projected Skip-Add",
+    "Gated Skip (Highway)",
+    "Dense Skip-Concat",
+    "CAF (Proposed)"
+  ],
+  "table9_validation_gate_sensitivity": [
+    {"label": "Default", "pi_0": 0.80, "lambda_g": 0.005, "tau": 0.82},
+    {"label": "Init Prior 0.20", "pi_0": 0.20, "lambda_g": 0.005, "tau": 0.82},
+    {"label": "Init Prior 0.50", "pi_0": 0.50, "lambda_g": 0.005, "tau": 0.82},
+    {"label": "Reg Weight 0.0", "pi_0": 0.80, "lambda_g": 0.0, "tau": 0.82},
+    {"label": "Reg Weight 0.10", "pi_0": 0.80, "lambda_g": 0.10, "tau": 0.82},
+    {"label": "Reg Target 0.50", "pi_0": 0.80, "lambda_g": 0.005, "tau": 0.50},
+    {"label": "Reg Target 0.95", "pi_0": 0.80, "lambda_g": 0.005, "tau": 0.95},
+    {"label": "Unbiased Control", "pi_0": 0.50, "lambda_g": 0.0, "tau": 0.50},
+    {"label": "Soil-Biased Control", "pi_0": 0.20, "lambda_g": 0.0, "tau": 0.50}
+  ],
+  "tableA2_deep_learning_baselines": {
+    "shared_protocol": {"optimizer": "AdamW", "weight_decay": 1e-4, "batch_size": 32, "max_epochs": 150, "scheduler": "CosineAnnealingLR", "early_stopping_patience": 20, "loss": "MSE"},
+    "models": {
+      "1D-CNN": {"lr": 1e-3, "dropout": 0.2},
+      "LSTM": {"lr": 5e-4, "hidden": 64, "layers": 2, "dropout": 0.2},
+      "TFCNN": {"lr": 5e-4, "dilations": [1, 2, 4], "channels": 32, "dropout": 0.2},
+      "KGFT": {"lr": 5e-4, "d_model": 256, "heads": 4, "depth": 6, "dropout": 0.35},
+      "1D-ResNet": {"lr": 1e-4, "channels": [32, 64, 128]},
+      "SpectralFormer": {"lr": 5e-4, "d_model": 256, "heads": 4, "depth": 6, "dropout": 0.35}
+    }
+  }
+}
